@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>土地から新築 適性診断</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: #f8f6f3;
+  color: #333;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 16px;
+}
+
+.container {
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── Progress Bar ── */
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e0d8cf;
+  border-radius: 3px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.progress-bar.visible { opacity: 1; }
+.progress-fill {
+  height: 100%;
+  background: #E67E22;
+  border-radius: 3px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-text {
+  text-align: right;
+  font-size: 13px;
+  color: #999;
+  margin-bottom: 24px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.progress-text.visible { opacity: 1; }
+
+/* ── Screens ── */
+.screen {
+  display: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.screen.active {
+  display: block;
+}
+.screen.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Start Screen ── */
+.start-screen {
+  text-align: center;
+  padding-top: 60px;
+}
+.start-icon {
+  font-size: 64px;
+  margin-bottom: 24px;
+}
+.start-screen h1 {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.4;
+  margin-bottom: 12px;
+  color: #222;
+}
+.start-screen .subtitle {
+  font-size: 15px;
+  color: #777;
+  margin-bottom: 40px;
+  line-height: 1.6;
+}
+.start-btn {
+  display: inline-block;
+  background: #E67E22;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 16px 48px;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.start-btn:active { transform: scale(0.97); }
+.start-btn:hover { background: #cf6d17; }
+
+.start-note {
+  margin-top: 20px;
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* ── Question Screen ── */
+.question-screen h2 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #E67E22;
+  margin-bottom: 8px;
+}
+.question-screen .question-text {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin-bottom: 28px;
+  color: #222;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.choice-btn {
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 2px solid #e0d8cf;
+  border-radius: 12px;
+  padding: 18px 20px;
+  font-size: 15px;
+  font-family: 'Noto Sans JP', sans-serif;
+  line-height: 1.5;
+  color: #333;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice-btn:active { transform: scale(0.98); }
+.choice-btn:hover {
+  border-color: #E67E22;
+  background: #fdf5ee;
+}
+.choice-btn.selected {
+  border-color: #E67E22;
+  background: #E67E22;
+  color: #fff;
+}
+
+/* ── Result Screen ── */
+.result-screen {
+  text-align: center;
+  padding-top: 32px;
+}
+.result-label {
+  display: inline-block;
+  background: #E67E22;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 16px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+.result-screen h2 {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.4;
+  margin-bottom: 20px;
+  color: #222;
+}
+.result-description {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #555;
+  text-align: left;
+  margin-bottom: 32px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+}
+.result-description strong {
+  color: #E67E22;
+}
+
+.cta-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.cta-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 16px 24px;
+  border-radius: 50px;
+  text-decoration: none;
+  transition: transform 0.1s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  border: none;
+}
+.cta-btn:active { transform: scale(0.97); }
+.cta-btn .cta-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+.cta-primary {
+  background: #E67E22;
+  color: #fff;
+}
+.cta-primary:hover { opacity: 0.9; }
+.cta-secondary {
+  background: #fff;
+  color: #E67E22;
+  border: 2px solid #E67E22;
+}
+.cta-secondary:hover { background: #fdf5ee; }
+
+/* ── Case Panels ── */
+.case-section {
+  margin-top: 8px;
+  margin-bottom: 32px;
+  text-align: left;
+}
+.case-section-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #222;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.case-panel {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 12px;
+  border-left: 4px solid #E67E22;
+  transition: transform 0.1s;
+}
+.case-panel:active { transform: scale(0.99); }
+.case-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: #E67E22;
+  padding: 3px 10px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.case-tag.tag-blue { background: #3498db; }
+.case-tag.tag-green { background: #27ae60; }
+.case-panel h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #222;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.case-panel p {
+  font-size: 13px;
+  color: #777;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.case-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #E67E22;
+  text-decoration: none;
+}
+.case-link:hover { text-decoration: underline; }
+
+.retry-btn {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #999;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  text-decoration: underline;
+  -webkit-tap-highlight-color: transparent;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Progress -->
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-text" id="progressText"></div>
+
+  <!-- Start Screen -->
+  <div class="screen active show" id="startScreen">
+    <div class="start-screen">
+      <div class="start-icon">🏠</div>
+      <h1>土地から新築<br>適性診断</h1>
+      <p class="subtitle">5つの質問に答えるだけで<br>あなたに合った始め方がわかります</p>
+      <button class="start-btn" onclick="startQuiz()">診断をはじめる</button>
+      <p class="start-note">所要時間：約1分</p>
+    </div>
+  </div>
+
+  <!-- Question Screens (generated by JS) -->
+  <div id="questionContainer"></div>
+
+  <!-- Result Screens -->
+  <div class="screen" id="resultA">
+    <div class="result-screen">
+      <span class="result-label">あなたのタイプ</span>
+      <h2>📚 知識武装タイプ</h2>
+      <div class="result-description">
+        <p>あなたは<strong>しっかり理解してから動きたい慎重派</strong>。</p>
+        <br>
+        <p>土地から新築は情報量が多く、知識なしで飛び込むとリスクが大きい世界。あなたのように「まず学ぶ」姿勢は、実はこの分野で<strong>一番失敗しにくいアプローチ</strong>です。</p>
+        <br>
+        <p>まずは塾で体系的に知識を身につけて、その上で実際の案件に触れるのがベスト。<strong>「知識武装 → 実践」</strong>が、あなたにとって最もリスクを抑えられるルートです。</p>
+      </div>
+      <div class="cta-section">
+        <a href="https://note.com/taka5588/n/nfc3ba572d65a" target="_blank" rel="noopener" class="cta-btn cta-primary">わん一級建築士塾を見てみる</a>
+        <a href="https://lin.ee/nwoTosf" target="_blank" rel="noopener" class="cta-btn cta-secondary" onclick="copyLineMessage()">対面ボリューム検討会に参加する<span class="cta-sub">公式LINEで「対面ワークショップ参加希望」と送信</span></a>
+      </div>
+      <button class="retry-btn" onclick="retry()">もう一度診断する</button>
+    </div>
+  </div>
+
+  <div class="screen" id="resultB">
+    <div class="result-screen">
+      <span class="result-label">あなたのタイプ</span>
+      <h2>🔥 まず一歩タイプ</h2>
+      <div class="result-description">
+        <p>あなたは<strong>「やらなきゃ」と思いつつ、なかなか最初の一歩が踏み出せていない</strong>タイプ。</p>
+        <br>
+        <p>勉強しなきゃとは思ってる。情報収集もしてる。でも、一人で進めるのは不安だし、何から手をつければいいかわからない…。そんな状態、実はめちゃくちゃ多いんですよ。</p>
+        <br>
+        <p>こういうタイプの方は、<strong>一人で勉強するより「対面で体験する」方が一気に動き出せます。</strong>ボリューム検討会では、プロの建築士と一緒に実際の案件を検討するので、「あ、こうやればいいのか」が体感でわかります。<strong>最初の一歩は、ここで踏み出しましょう。</strong></p>
+      </div>
+      <div class="cta-section">
+        <a href="https://lin.ee/nwoTosf" target="_blank" rel="noopener" class="cta-btn cta-primary" onclick="copyLineMessage()">対面ボリューム検討会に参加する<span class="cta-sub">公式LINEで「対面ワークショップ参加希望」と送信</span></a>
+      </div>
+      <button class="retry-btn" onclick="retry()">もう一度診断する</button>
+    </div>
+  </div>
+
+  <div class="screen" id="resultC">
+    <div class="result-screen">
+      <span class="result-label">あなたのタイプ</span>
+      <h2>🚀 自走・開拓タイプ</h2>
+      <div class="result-description">
+        <p>あなたは<strong>すでに自分で調べて動ける力を持っている方</strong>ですね。素晴らしい！</p>
+        <br>
+        <p>基本的な知識やリサーチ力はお持ちだと思います。ただ、土地から新築には<strong>旗竿地・耐火木造・長屋</strong>といったニッチな領域があり、ここに収益チャンスが眠っています。</p>
+        <br>
+        <p>わん一級建築士塾では、こうした<strong>一般的な情報では手に入らないニッチ案件の実例</strong>を豊富に取り揃えています。</p>
+      </div>
+
+      <div class="case-section">
+        <p class="case-section-title">こんなニッチ実例、見たことありますか？</p>
+
+        <a href="https://note.com/taka5588/n/n42adf73d3671" target="_blank" rel="noopener" style="text-decoration:none;">
+          <div class="case-panel">
+            <span class="case-tag">旗竿地</span>
+            <h3>旗竿地の戦略 東京都version（土地から新築）</h3>
+            <p>「旗竿地は安いけど建たない」は本当？法規制を味方につけて収益物件を建てる実践ノウハウ。</p>
+            <span class="case-link">記事を読む →</span>
+          </div>
+        </a>
+
+        <a href="https://note.com/taka5588/n/nf1d25bd04757" target="_blank" rel="noopener" style="text-decoration:none;">
+          <div class="case-panel">
+            <span class="case-tag tag-blue">長屋</span>
+            <h3>共同住宅・長屋ハイブリッド（土地から新築）</h3>
+            <p>共同住宅と長屋を組み合わせて容積率を最大活用。ワンルーム条例もクリアする手法を解説。</p>
+            <span class="case-link">記事を読む →</span>
+          </div>
+        </a>
+
+        <a href="https://www.youtube.com/watch?v=ULxKoejfEYA" target="_blank" rel="noopener" style="text-decoration:none;">
+          <div class="case-panel">
+            <span class="case-tag tag-green">耐火木造</span>
+            <h3>耐火木造セミナー アーカイブ（YouTube）</h3>
+            <p>防火地域でも木造で建てられる？コストを抑えながら耐火要件をクリアする設計の実例を解説。</p>
+            <span class="case-link">動画を見る →</span>
+          </div>
+        </a>
+
+        <a href="https://note.com/taka5588/n/n6b459c355177" target="_blank" rel="noopener" style="text-decoration:none;">
+          <div class="case-panel">
+            <span class="case-tag tag-green">耐火木造</span>
+            <h3>耐火木造APセミナーアーカイブ｜2025</h3>
+            <p>耐火木造の構造・コスト・設計上の利点を詳細解説。メンバーシップで視聴可能。</p>
+            <span class="case-link">アーカイブを見る →</span>
+          </div>
+        </a>
+
+        <a href="https://note.com/taka5588/n/n9f33011bbf51" target="_blank" rel="noopener" style="text-decoration:none;">
+          <div class="case-panel" style="border-left-color: #27ae60;">
+            <span class="case-tag">旗竿地</span> <span class="case-tag tag-blue">長屋</span>
+            <h3>旗竿地×長屋戦略 セミナーアーカイブ</h3>
+            <p>旗竿地は"避ける土地"じゃない。読み解ければ、狙える土地になる。実践戦略を解説。</p>
+            <span class="case-link">アーカイブを見る →</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="cta-section">
+        <a href="https://note.com/taka5588/n/nfc3ba572d65a" target="_blank" rel="noopener" class="cta-btn cta-primary">わん一級建築士塾を見てみる</a>
+      </div>
+      <button class="retry-btn" onclick="retry()">もう一度診断する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    label: 'Q1',
+    text: '新しいことを始める時、あなたはどうする？',
+    choices: [
+      { text: 'まず本やネットで徹底的に調べる', scores: { A: 2, B: 0, C: 0 } },
+      { text: 'やろうと思いつつ、なかなか手をつけられていない', scores: { A: 0, B: 2, C: 0 } },
+      { text: 'ある程度わかってるから、すぐ計画を立てる', scores: { A: 0, B: 0, C: 2 } }
+    ]
+  },
+  {
+    label: 'Q2',
+    text: '不動産投資で一番気になるのは？',
+    choices: [
+      { text: '失敗したらどうしよう…リスクが怖い', scores: { A: 2, B: 0, C: 0 } },
+      { text: '勉強しなきゃとは思うけど、何から手をつければ…', scores: { A: 0, B: 2, C: 0 } },
+      { text: '利回り計算やエリア分析は自分でやってる', scores: { A: 0, B: 0, C: 2 } }
+    ]
+  },
+  {
+    label: 'Q3',
+    text: 'わからないことがあった時は？',
+    choices: [
+      { text: '納得するまで調べてから動きたい', scores: { A: 2, B: 0, C: 0 } },
+      { text: '調べようと思いつつ、後回しにしがち', scores: { A: 0, B: 2, C: 0 } },
+      { text: '自分で調べて、大体のことは解決できる', scores: { A: 0, B: 0, C: 2 } }
+    ]
+  },
+  {
+    label: 'Q4',
+    text: 'セミナーや勉強会に対してどう思う？',
+    choices: [
+      { text: '体系的に学べる場があると安心する', scores: { A: 2, B: 0, C: 0 } },
+      { text: '誰かに背中を押してもらえたら動けそう', scores: { A: 0, B: 2, C: 0 } },
+      { text: 'ピンポイントで必要な情報だけほしい', scores: { A: 0, B: 0, C: 2 } }
+    ]
+  },
+  {
+    label: 'Q5',
+    text: '土地から新築に対する今の気持ちは？',
+    choices: [
+      { text: '興味はあるけど、何から始めればいいかわからない', scores: { A: 2, B: 0, C: 0 } },
+      { text: 'やりたい気持ちはあるけど、一人だと不安で進めない', scores: { A: 0, B: 2, C: 0 } },
+      { text: '具体的に動き始めたい・もう動いている', scores: { A: 0, B: 0, C: 2 } }
+    ]
+  }
+];
+
+let currentQ = 0;
+const scores = { A: 0, B: 0, C: 0 };
+const answers = [];
+
+// Build question screens
+const container = document.getElementById('questionContainer');
+questions.forEach((q, i) => {
+  const div = document.createElement('div');
+  div.className = 'screen';
+  div.id = `q${i}`;
+  div.innerHTML = `
+    <div class="question-screen">
+      <h2>${q.label}</h2>
+      <p class="question-text">${q.text}</p>
+      <div class="choices">
+        ${q.choices.map((c, j) => `
+          <button class="choice-btn" onclick="selectChoice(${i}, ${j})">${c.text}</button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+});
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active', 'show');
+  });
+  const target = document.getElementById(id);
+  target.classList.add('active');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      target.classList.add('show');
+    });
+  });
+}
+
+function updateProgress(step) {
+  const bar = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+  if (step > 0) {
+    bar.classList.add('visible');
+    text.classList.add('visible');
+    fill.style.width = `${(step / questions.length) * 100}%`;
+    text.textContent = `${step} / ${questions.length}`;
+  } else {
+    bar.classList.remove('visible');
+    text.classList.remove('visible');
+  }
+}
+
+function startQuiz() {
+  currentQ = 0;
+  updateProgress(0);
+  showScreen('q0');
+  updateProgress(1);
+}
+
+function selectChoice(qIndex, choiceIndex) {
+  const choice = questions[qIndex].choices[choiceIndex];
+
+  // Visual feedback
+  const btns = document.querySelectorAll(`#q${qIndex} .choice-btn`);
+  btns.forEach(b => b.classList.remove('selected'));
+  btns[choiceIndex].classList.add('selected');
+
+  // Score
+  scores.A += choice.scores.A;
+  scores.B += choice.scores.B;
+  scores.C += choice.scores.C;
+
+  // Save answer
+  answers.push({
+    question: questions[qIndex].text,
+    answer: choice.text,
+    index: choiceIndex
+  });
+
+  // Next
+  setTimeout(() => {
+    if (qIndex < questions.length - 1) {
+      currentQ = qIndex + 1;
+      showScreen(`q${currentQ}`);
+      updateProgress(currentQ + 1);
+    } else {
+      showResult();
+    }
+  }, 350);
+}
+
+function showResult() {
+  // Determine type (A > B > C priority for ties)
+  let type = 'A';
+  if (scores.B > scores.A && scores.B >= scores.C) type = 'B';
+  if (scores.C > scores.A && scores.C > scores.B) type = 'C';
+
+  // Save to localStorage
+  const data = {
+    type: type,
+    scores: { ...scores },
+    answers: answers,
+    timestamp: new Date().toISOString()
+  };
+  try {
+    localStorage.setItem('wanjuku_diagnostic', JSON.stringify(data));
+  } catch (e) { /* localStorage unavailable */ }
+
+  // Add URL param
+  const url = new URL(window.location);
+  url.searchParams.set('type', type);
+  window.history.replaceState({}, '', url);
+
+  // Hide progress
+  document.getElementById('progressBar').classList.remove('visible');
+  document.getElementById('progressText').classList.remove('visible');
+
+  // Show result
+  showScreen(`result${type}`);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function copyLineMessage() {
+  try {
+    navigator.clipboard.writeText('対面ワークショップ参加希望');
+  } catch (e) { /* clipboard unavailable */ }
+}
+
+function retry() {
+  scores.A = 0;
+  scores.B = 0;
+  scores.C = 0;
+  answers.length = 0;
+  currentQ = 0;
+
+  const url = new URL(window.location);
+  url.searchParams.delete('type');
+  window.history.replaceState({}, '', url);
+
+  updateProgress(0);
+  showScreen('startScreen');
+}
+</script>
+
+</body>
+</html>
